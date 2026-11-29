@@ -18,7 +18,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On main, tested=true when a passed PR run tested the same tree; ci then skips (HQ README "CI rules",
+  # cdowin/signalandecho#366). Public repo: GitHub-hosted runners are free.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.plan.outputs.tested }}
+    steps:
+      - id: plan
+        uses: cdowin/.github/actions/plan@ci-v7
+
   ci:
+    needs: plan
+    if: needs.plan.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -66,7 +83,7 @@ jobs:
         if: steps.decide.outputs.code == 'true'
         env:
           AGENTIC_SDLC_TIMING: '1'
-        uses: cdowin/.github/actions/beat@ci-v4
+        uses: cdowin/.github/actions/beat@ci-v7
         with:
           run: sh tests/run.sh
           name: tests/run.sh
@@ -74,3 +91,5 @@ jobs:
       - name: Docs only
         if: steps.decide.outputs.code != 'true'
         run: echo "Docs-only change; tests/run.sh skipped."
+      # On a PR: record the tested tree, so main's push skips ci.
+      - uses: cdowin/.github/actions/tested@ci-v7

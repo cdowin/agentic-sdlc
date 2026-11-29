@@ -61,11 +61,16 @@ jobs:
           $(git ls-files '*.md' | grep -vE '^(README|CLAUDE|AGENTS|AGENTS-AND-MODELS)\.md$|^codex/AGENTS\.md$|^plugin/|^tests/fixtures/' || true)"
           bad=$(echo "$bad" | sed '/^$/d')
           if [ -n "$bad" ]; then echo "Not allowed (docs go in the wiki):"; echo "$bad"; exit 1; fi
+      # Under beat (cdowin/signalandecho#346): a line every 10s, a cap, one final line.
       - name: tests/run.sh
         if: steps.decide.outputs.code == 'true'
         env:
           AGENTIC_SDLC_TIMING: '1'
-        run: sh tests/run.sh
+        uses: cdowin/.github/actions/beat@ci-v4
+        with:
+          run: sh tests/run.sh
+          name: tests/run.sh
+          cap: 120
       - name: Docs only
         if: steps.decide.outputs.code != 'true'
         run: echo "Docs-only change; tests/run.sh skipped."
